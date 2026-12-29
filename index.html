@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hinterlist</title>
-<meta name="claude:search" content="Hinterlist ist ein gemeines Jump-and-Run im Browser, ein Troll-Platformer ähnlich wie Level Devil. Man steuert eine kleine Kerze durch 20 Räume, in denen Böden wegbrechen, Stacheln wandern und Türen weglaufen. Flache, kräftige Farben je Kapitel, zwei Teufelsaugen schauen zu. Spielbar mit Tastatur, Gamepad oder Touch.">
+<meta name="claude:search" content="Hinterlist ist ein gemeines Jump-and-Run im Browser, ein Troll-Platformer ähnlich wie Level Devil. Man steuert eine kleine Kerze durch 100 Level in zehn Welten, die immer größer und schwerer werden: Böden brechen weg, Stacheln wandern, Türen laufen weg. Jedes zehnte Level ist ein Bosskampf. Flache, kräftige Farben je Welt. Spielbar mit Tastatur, Gamepad oder Touch.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@600;800&display=swap">
 <style>
@@ -45,16 +45,19 @@ button.main{background:var(--wax);color:var(--solid);font-size:20px;min-height:5
 
 dialog{border:0;padding:0;margin:auto;width:min(720px,calc(100vw - 24px));max-height:calc(100% - 24px);border-radius:18px;background:var(--wax);color:#2a0a16;overflow:auto}
 dialog::backdrop{background:rgb(20 4 10/.72)}
-dialog header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px 8px}
+dialog header{position:sticky;top:0;z-index:1;background:var(--wax);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px 8px}
 dialog h2{font-size:36px}
 dialog header button{background:#2a0a16}
 #rooms section{padding:12px 20px 14px;background:var(--c);color:var(--s)}
 #rooms section:last-child{padding-bottom:22px}
 #rooms h3{font-size:24px;font-weight:600;margin-bottom:8px}
-#rooms section>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#rooms button{background:var(--s);color:#fff1d6;padding:8px;min-height:58px;font-size:15px;line-height:1.1;overflow-wrap:anywhere;hyphens:auto}
+#rooms section>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#rooms button{background:var(--s);color:#fff1d6;padding:8px 6px;min-height:66px;font-size:14px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#rooms b{font:800 24px/1 "Grenze Gotisch",Georgia,serif}
+#rooms button:last-child{border-radius:33px;background:#fff1d6;color:var(--s)}
+#rooms .now{outline:3px solid #fff1d6;outline-offset:1px}
 #rooms button[disabled]{opacity:.28;cursor:default;filter:none}
-@media(max-width:560px){#rooms section>div{grid-template-columns:repeat(2,minmax(0,1fr))}#rooms button{min-height:46px}#skip{position:absolute;right:16px;top:62px}#hud{gap:6px}#hud button{padding:0 10px;font-size:15px}}
+@media(max-width:560px){#rooms button{min-height:48px}#rooms span{display:none}#skip{position:absolute;right:16px;top:62px}#hud{gap:6px}#hud button{padding:0 10px;font-size:15px}}
 #end{padding:28px;text-align:center;width:min(480px,calc(100vw - 24px))}
 #end h2{font-size:48px}#end p{font-size:19px;margin:14px auto 22px;max-width:34ch}
 </style>
@@ -66,12 +69,13 @@ dialog header button{background:#2a0a16}
     <h2 id="room">Geradeaus</h2><p><b id="deaths">0</b> <span id="deathword">Tode</span></p>
     <button id="skip" hidden>Überspringen</button>
     <button id="snd" aria-pressed="true">Ton an</button>
-    <button id="open">Räume</button>
+    <button id="redo" aria-label="Neu starten"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.4-5.3M8 2.5 7 7l4.5 1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="open">Level</button>
   </div>
   <div id="menu">
     <h1>Hinterlist</h1>
-    <p>Zwanzig Räume, eine Kerze, und jeder Raum lügt.</p>
-    <nav><button class="main" id="play">Spielen</button><button id="open2">Räume</button></nav>
+    <p>Hundert Level, zehn Bosse, eine Kerze. Und jeder Raum lügt.</p>
+    <nav><button class="main" id="play">Spielen</button><button id="open2">Level</button></nav>
     <p id="keys">Pfeiltasten oder A und D laufen, Leertaste springt, R startet neu, M schaltet den Ton.</p>
   </div>
   <div id="pads">
@@ -79,9 +83,10 @@ dialog header button{background:#2a0a16}
     <div><button id="bj" aria-label="Springen"><svg viewBox="0 0 24 24"><path d="m4 15 8-9 8 9z" fill="currentColor"/></svg></button></div>
   </div>
 </div>
-<dialog id="dlg"><header><h2>Räume</h2><button id="close">Zurück</button></header><div id="rooms"></div></dialog>
+<dialog id="dlg"><header><h2>Level</h2><button id="close">Zurück</button></header><div id="rooms"></div></dialog>
 <dialog id="end"><h2>Na gut. Du darfst gehen.</h2><p id="endtext"></p><button class="main" id="again" style="background:#2a0a16;color:#fff1d6">Noch einmal von vorn</button></dialog>
 <script src="core.js"></script>
+<script src="levels.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
