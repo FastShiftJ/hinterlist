@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Hinterlist</title>
+<meta name="claude:search" content="Hinterlist ist ein gemeines Jump-and-Run im Browser, ein Troll-Platformer ähnlich wie Level Devil. Man steuert eine kleine Kerze durch 20 Räume, in denen Böden wegbrechen, Stacheln wandern und Türen weglaufen. Flache, kräftige Farben je Kapitel, zwei Teufelsaugen schauen zu. Spielbar mit Tastatur, Gamepad oder Touch.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@600;800&display=swap">
+<style>
+:root{--solid:#3a0c1c;--cave:#ff6b4a;--rim:#7a1d2c;--wax:#fff1d6;--flame:#ffd84a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--solid);color:var(--wax);color-scheme:dark;font:500 17px/1.4 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;transition:background .4s;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#app{position:relative;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+canvas{grid-row:1/4;grid-column:1;width:100%;height:100%;display:block;position:absolute;inset:0}
+h1,h2,h3{font-family:"Grenze Gotisch",Georgia,serif;margin:0;line-height:1;font-weight:800}
+button{font:700 17px/1 "Alegreya Sans",system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:var(--rim);color:var(--wax);cursor:pointer}
+button:hover{filter:brightness(1.15)}button:active{transform:translateY(1px)}
+button:focus-visible{outline:3px solid var(--flame);outline-offset:2px}
+button.main{background:var(--wax);color:var(--solid);font-size:20px;min-height:54px;padding:0 26px}
+[hidden]{display:none!important}
+
+#hud{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:10px max(16px,2vw)}
+#hud h2{font-size:clamp(22px,3vw,30px);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud p{margin:0 auto 0 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#hud button{padding:0 12px;flex:none}
+
+#pads{position:relative;z-index:1;grid-row:3;display:none;justify-content:space-between;padding:8px 16px 22px;touch-action:none}
+.touch #pads{display:flex}.touch.menu #pads{display:none}
+#pads div{display:flex;gap:10px}
+#pads button{width:84px;height:84px;border-radius:24px;padding:0;touch-action:none;display:grid;place-items:center}
+#pads #bj{width:104px;background:var(--wax);color:var(--solid)}
+#pads button.on{filter:brightness(1.35);transform:translateY(2px)}#pads #bj.on{filter:brightness(.85)}
+#pads svg{width:36px;pointer-events:none}
+@media(max-height:560px) and (orientation:landscape){.touch #pads{position:absolute;inset:auto 0 0;opacity:.72;padding-bottom:12px}#pads button{width:72px;height:72px}#hud{padding-block:4px}}
+
+#menu{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:flex-start;padding:max(16px,40vh) 7vw 16px;color:var(--solid)}
+#menu h1{font-size:clamp(60px,11vw,128px);line-height:.8}
+#menu p{margin:16px 0 20px;font-size:clamp(17px,2vw,21px);font-weight:700;max-width:25ch;line-height:1.25}
+#menu nav{display:flex;flex-wrap:wrap;gap:10px}
+#menu nav button{background:var(--solid);color:var(--wax)}#menu nav button.main{background:var(--wax);color:var(--solid)}
+#menu #keys{position:absolute;left:7vw;right:7vw;bottom:max(18px,3.5vh);margin:0;color:var(--wax);font-size:17px;font-weight:500;max-width:none}
+
+@media(max-height:480px){#menu{padding-top:37vh}#menu h1{font-size:min(20vh,11vw)}#menu p{margin:1vh 0 2.5vh;max-width:none}#menu #keys{display:none}#menu nav button{min-height:44px!important}}
+
+dialog{border:0;padding:0;margin:auto;width:min(720px,calc(100vw - 24px));max-height:calc(100% - 24px);border-radius:18px;background:var(--wax);color:#2a0a16;overflow:auto}
+dialog::backdrop{background:rgb(20 4 10/.72)}
+dialog header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px 8px}
+dialog h2{font-size:36px}
+dialog header button{background:#2a0a16}
+#rooms section{padding:12px 20px 14px;background:var(--c);color:var(--s)}
+#rooms section:last-child{padding-bottom:22px}
+#rooms h3{font-size:24px;font-weight:600;margin-bottom:8px}
+#rooms section>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#rooms button{background:var(--s);color:#fff1d6;padding:8px;min-height:58px;font-size:15px;line-height:1.1;overflow-wrap:anywhere;hyphens:auto}
+#rooms button[disabled]{opacity:.28;cursor:default;filter:none}
+@media(max-width:560px){#rooms section>div{grid-template-columns:repeat(2,minmax(0,1fr))}#rooms button{min-height:46px}#skip{position:absolute;right:16px;top:62px}#hud{gap:6px}#hud button{padding:0 10px;font-size:15px}}
+#end{padding:28px;text-align:center;width:min(480px,calc(100vw - 24px))}
+#end h2{font-size:48px}#end p{font-size:19px;margin:14px auto 22px;max-width:34ch}
+</style>
+</head>
+<body>
+<div id="app" class="menu">
+  <canvas id="cv" aria-label="Spielfeld"></canvas>
+  <div id="hud" hidden>
+    <h2 id="room">Geradeaus</h2><p><b id="deaths">0</b> <span id="deathword">Tode</span></p>
+    <button id="skip" hidden>Überspringen</button>
+    <button id="snd" aria-pressed="true">Ton an</button>
+    <button id="open">Räume</button>
+  </div>
+  <div id="menu">
+    <h1>Hinterlist</h1>
+    <p>Zwanzig Räume, eine Kerze, und jeder Raum lügt.</p>
+    <nav><button class="main" id="play">Spielen</button><button id="open2">Räume</button></nav>
+    <p id="keys">Pfeiltasten oder A und D laufen, Leertaste springt, R startet neu, M schaltet den Ton.</p>
+  </div>
+  <div id="pads">
+    <div><button id="bl" aria-label="Links"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8z" fill="currentColor"/></svg></button><button id="br" aria-label="Rechts"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8z" fill="currentColor"/></svg></button></div>
+    <div><button id="bj" aria-label="Springen"><svg viewBox="0 0 24 24"><path d="m4 15 8-9 8 9z" fill="currentColor"/></svg></button></div>
+  </div>
+</div>
+<dialog id="dlg"><header><h2>Räume</h2><button id="close">Zurück</button></header><div id="rooms"></div></dialog>
+<dialog id="end"><h2>Na gut. Du darfst gehen.</h2><p id="endtext"></p><button class="main" id="again" style="background:#2a0a16;color:#fff1d6">Noch einmal von vorn</button></dialog>
+<script src="core.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
