@@ -125,6 +125,7 @@ function tick() {
   cam += (aim() - cam) * .11;
   if (shake > 0) shake *= .86; squash *= .84;
   for (const q of parts) { q.x += q.vx; q.y += q.vy; q.vy += q.g; q.a -= q.f; } parts = parts.filter(q => q.a > 0);
+  puddles = puddles.filter(q => clock - q[2] < 300); // Wachsreste bleiben 5 Sekunden
   if (mode !== 'play' || $('dlg').open) return;
   if (s.dead || s.won) { after++; if (s.dead && after > 62) load(idx, false); else if (s.won && after > 46) next(); return; }
   const inp = input(); if (inp.l || inp.r || inp.j) wait = 0;
@@ -141,7 +142,7 @@ function tick() {
       const x = Math.max(8, Math.min(W - 8, px + PW / 2)), y = Math.min(H - 30, py + PH / 2);
       for (let i = 0; i < 16; i++) parts.push({ x, y, vx: (Math.random() - .5) * 8, vy: -Math.random() * 7 - 1, g: .38, a: 1, f: .018, r: 2.5 + Math.random() * 4, c: i % 4 ? WAX : FLAME });
       for (let i = 0; i < 6; i++) parts.push({ x, y: y - 10, vx: (Math.random() - .5) * .8, vy: -.8 - Math.random(), g: -.01, a: .7, f: .011, r: 6 + Math.random() * 7, c: C.solid });
-      if (s.p.on >= 0 && !s.o[s.p.on].tw && s.m.g > 0 && L.o[s.p.on].id === '') { puddles.push([px + PW / 2, s.o[s.p.on].y]); if (puddles.length > 30) puddles.shift(); }
+      if (s.p.on >= 0 && !s.o[s.p.on].tw && s.m.g > 0 && L.o[s.p.on].id === '') { puddles.push([px + PW / 2, s.o[s.p.on].y, clock]); if (puddles.length > 30) puddles.shift(); }
     }
   }
 }
@@ -261,7 +262,8 @@ function drawRoom() {
   c.fillStyle = C.rim; O.forEach((o, i) => { if (D[i].k === 'b') slab(o, D[i], 3); });
   c.fillStyle = C.solid; O.forEach((o, i) => { if (D[i].k === 'b') slab(o, D[i], 0); });
   // Wachsreste früherer Versuche
-  for (const [x, y] of puddles) { c.fillStyle = WAX; c.beginPath(); c.ellipse(x, y, 11, 3.6, 0, Math.PI, 0); c.fill(); c.beginPath(); c.roundRect(x - 7, y - 1, 5, 9, 2.5); c.roundRect(x + 2, y - 1, 4, 6, 2); c.fill(); }
+  for (const [x, y, t] of puddles) { c.globalAlpha = Math.min(1, (300 - clock + t) / 30); c.fillStyle = WAX; c.beginPath(); c.ellipse(x, y, 11, 3.6, 0, Math.PI, 0); c.fill(); c.beginPath(); c.roundRect(x - 7, y - 1, 5, 9, 2.5); c.roundRect(x + 2, y - 1, 4, 6, 2); c.fill(); }
+  c.globalAlpha = 1;
   if (s.m.dark && !s.won) {
     const r = s.dead ? Math.max(0, 118 - after * 14) : 118 + (calm.matches ? 0 : Math.sin(clock * .3) * 4), y = p.y + 4;
     c.fillStyle = C.solid; c.beginPath(); c.rect(0, 0, W, H); if (r > 0) hole(mid, y, r); c.fill('evenodd');
